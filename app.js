@@ -384,7 +384,7 @@ function settings() {
     <h3>安装到主屏幕</h3>
     <p>使用浏览器菜单中的「安装应用」或 Safari 分享菜单中的「添加到主屏幕」。首次联网加载后可离线查看目录。</p></div>
     <div class="box"><h2>关于 RelayVault</h2>
-    <p>我为自己查询模型、比较分组价格和整理 API 配置开发了这个工具。本站仅供本人日常使用，不提供 API 中转、密钥分发或充值服务。</p>
+    <p>RelayVault 可用于查询模型、比较分组价格和管理 API 配置。本站仅供本人日常使用，不提供 API 中转、密钥分发或充值服务。</p>
     <p><strong>数据来源：</strong><a href="https://ai.zhongygod.com/" target="_blank" rel="noopener noreferrer"><u>ZhongY API</u></a> 的公开接口（/api/pricing 和 /api/status）。RelayVault 是独立的个人项目，非 ZhongY API 官方产品，与其无隶属或合作关系。</p>
     <p>目录可能有延迟，动态价格和费用估算仅供参考。模型可用性、计费规则和实际扣费以上游平台为准。</p>
     <p>GitHub 仓库：<a href="https://github.com/sakarie9/relay-vault" rel="noopener noreferrer" target="_blank"><u>sakarie9/relay-vault</u></a></p>
