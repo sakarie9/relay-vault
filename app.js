@@ -463,45 +463,71 @@ function showCheck() {
       ? `上次成功检查上游：${stamp(catalog.checkedAt)}`
       : '当前快照未记录上游检查时间';
 }
-function showStatus(cached) {
+function showStatus(cached, checking = false) {
   const status = $('#status');
-  status.dataset.cached = String(cached);
+  status.dataset.cached = String(cached || !navigator.onLine);
+  const source =
+    checking && navigator.onLine
+      ? '本地缓存 · 正在检查更新'
+      : cached || !navigator.onLine
+        ? '离线缓存'
+        : '每日自动同步';
   status.textContent = catalog.updatedAt
-    ? `${cached ? '离线缓存' : '每日自动同步'} · 目录变更 ${stamp(catalog.updatedAt)}`
+    ? `${source} · 目录变更 ${stamp(catalog.updatedAt)}`
     : '目录暂不可用';
   showCheck();
+}
+const catalogURL = new URL('./data/catalog.json', import.meta.url);
+async function showSavedCatalog() {
+  try {
+    const saved = await caches.match(catalogURL.href);
+    if (!saved) return;
+    const c = validate(await saved.json());
+    // A fast network result always wins, even if cache parsing finishes later.
+    if (!catalog.updatedAt) applyCatalog(c, true, busy);
+  } catch {
+    // Missing storage or an incompatible snapshot must not block network loading.
+  }
+}
+function applyCatalog(c, cached, checking = false) {
+  if (catalog.updatedAt && Date.parse(c.updatedAt) < Date.parse(catalog.updatedAt)) {
+    showStatus(true);
+    return;
+  }
+  if (catalog.updatedAt === c.updatedAt) {
+    if (c.checkedAt && (!catalog.checkedAt || c.checkedAt > catalog.checkedAt))
+      catalog.checkedAt = c.checkedAt;
+    showStatus(cached);
+    return;
+  }
+  const panel = $('dialog[open]');
+  if (panel) {
+    panel.addEventListener(
+      'close',
+      () => {
+        if (!checking || !catalog.updatedAt) applyCatalog(c, cached, checking && busy);
+      },
+      { once: true },
+    );
+    return;
+  }
+  catalog = c;
+  ratios.clear();
+  for (const model of c.models) for (const row of model.rows) ratios.set(row.group, row.ratio);
+  compare(c);
+  expanded.clear();
+  $('#stats').innerHTML =
+    `<b>${c.models.length}</b> 个模型 <span>·</span> <b>${c.groups.length}</b> 个分组 <span>·</span> 人民币 / 百万 tokens`;
+  showStatus(cached, checking);
+  render();
 }
 async function load() {
   if (busy) return;
   busy = true;
   try {
-    const r = await fetch('./data/catalog.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    const r = await fetch(catalogURL, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw Error();
-    const c = validate(await r.json());
-    const cached = r.headers.get('X-Catalog-Source') === 'cache';
-    if (catalog.updatedAt && Date.parse(c.updatedAt) < Date.parse(catalog.updatedAt)) {
-      showStatus(true);
-      return;
-    }
-    if (catalog.updatedAt === c.updatedAt) {
-      if (c.checkedAt && (!catalog.checkedAt || c.checkedAt > catalog.checkedAt))
-        catalog.checkedAt = c.checkedAt;
-      showStatus(cached);
-      return;
-    }
-    if ($('dialog[open]')) {
-      $('dialog[open]').addEventListener('close', () => load(), { once: true });
-      return;
-    }
-    catalog = c;
-    ratios.clear();
-    for (const model of c.models) for (const row of model.rows) ratios.set(row.group, row.ratio);
-    compare(c);
-    expanded.clear();
-    $('#stats').innerHTML =
-      `<b>${c.models.length}</b> 个模型 <span>·</span> <b>${c.groups.length}</b> 个分组 <span>·</span> 人民币 / 百万 tokens`;
-    showStatus(cached);
-    render();
+    applyCatalog(validate(await r.json()), r.headers.get('X-Catalog-Source') === 'cache');
   } catch {
     if (!catalog.updatedAt) $('#stats').textContent = '暂时无法加载目录，请联网后重试';
     showStatus(true);
@@ -510,6 +536,7 @@ async function load() {
   }
 }
 render();
+showSavedCatalog();
 load();
 let lastCheck = Date.now(),
   registration;
