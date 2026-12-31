@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://ai.zhongygod.com; worker-src 'self'; manifest-src 'self'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5749ec" />
+    <title>RelayVault · 模型目录</title>
+    <meta name="description" content="个人自用的非官方工具，查询 ZhongY API 公开模型与分组报价，在本地管理 API 配置。" />
+    <link rel="icon" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="vault.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#home"><img src="icons/icon.svg" width="34" height="34" alt="" />RelayVault</a>
+        <nav aria-label="主导航"></nav>
+        <div id="tools"></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="home">
+        <div class="hero">
+          <div class="heroArt" aria-hidden="true"></div>
+          <div class="intro">
+            <h1>模型目录</h1>
+            <div id="stats">正在加载目录…</div>
+            <div class="sync"><span id="status" role="status"></span><button id="refresh">刷新</button></div>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="search"
+            ><input
+              type="search"
+              id="query"
+              aria-label="搜索模型"
+              placeholder="搜索模型名称…"
+              autocomplete="off"
+            /><kbd>/</kbd></label
+          >
+          <div class="selects"></div>
+        </div>
+        <div class="views">
+          <div id="tabs"></div>
+          <span id="count"></span>
+        </div>
+        <div id="results"></div>
+      </section>
+      <section id="keys" hidden></section>
+      <section id="settings" hidden></section>
+    </main>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <noscript>请启用 JavaScript 来查看模型和管理本地密钥。</noscript>
+  </body>
+</html>

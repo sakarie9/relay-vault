@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "RelayVault 模型目录",
+  "short_name": "RelayVault",
+  "description": "查询中转站模型价格、比较分组并复制本地 API 配置。",
+  "lang": "zh-CN",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#5749ec",
+  "icons": [
+    {"src":"./icons/icon-192.png", "sizes":"192x192", "type":"image/png"},
+    {"src":"./icons/icon-512.png", "sizes":"512x512", "type":"image/png"},
+    {"src":"./icons/maskable-512.png", "sizes":"512x512", "type":"image/png", "purpose":"maskable"}
+  ]
+}

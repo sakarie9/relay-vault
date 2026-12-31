@@ -1,0 +1,68 @@
+name: Update catalog and deploy Pages
+
+on:
+  schedule:
+    - cron: '17 20 * * *' # 04:17 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions: {}
+concurrency:
+  group: catalog-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.prepare.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/catalog.test.mjs
+      - name: Sync public prices and stage site
+        id: prepare
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != push ] || [ ! -s data/catalog.json ]; then
+            node scripts/sync.mjs
+            git add -- data/catalog.json
+            if ! git diff --cached --quiet; then
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git commit -m 'Update public model catalog'
+              git push
+            elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
+              exit 0
+            fi
+          fi
+          mkdir -p _site/data
+          cp index.html app.js style.css catalog.js vault.js vault.css manifest.webmanifest sw.js _site/
+          cp -R icons _site/
+          cp LICENSE _site/LICENSE.txt
+          cp data/catalog.json _site/data/
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+      - if: steps.prepare.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
