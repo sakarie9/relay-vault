@@ -9,6 +9,7 @@ const list = (value) => Array.isArray(value) && value.length > 0;
 
 export function validate(c) {
   check(text(c?.updatedAt) && Number.isFinite(Date.parse(c.updatedAt)));
+  check(c.checkedAt === undefined || (text(c.checkedAt) && Number.isFinite(Date.parse(c.checkedAt))));
   check(list(c.groups) && c.groups.every(text) && list(c.models));
   const groups = new Set(c.groups);
   const names = new Set();
@@ -120,19 +121,4 @@ export function normalize(pricing, status) {
   // The upstream order varies even when pricing has not changed.
   models.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return validate({ updatedAt: new Date().toISOString(), groups, models });
-}
-
-export async function fetchCatalog(base) {
-  async function get(path) {
-    const res = await fetch(new URL(path, base), {
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(typeof window === 'undefined' ? 30000 : 6500),
-    });
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-    return res.json();
-  }
-  const [pricing, status] = await Promise.all([get('/api/pricing'), get('/api/status')]);
-  return normalize(pricing, status);
 }

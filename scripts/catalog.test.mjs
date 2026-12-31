@@ -97,4 +97,9 @@ test('rejects broken upstream or cached data', () => {
   const cached = normalize(source, status);
   cached.models[0].rows[0].input = 'wrong';
   assert.throws(() => validate(cached));
+  const withCheck = normalize(source, status);
+  withCheck.checkedAt = '2026-12-31T16:45:00.000Z';
+  assert.equal(validate(withCheck), withCheck);
+  withCheck.checkedAt = 'bad date';
+  assert.throws(() => validate(withCheck));
 });

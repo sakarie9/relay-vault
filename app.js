@@ -1,4 +1,4 @@
-import { fetchCatalog, validate } from './catalog.js';
+import { validate } from './catalog.js';
 import { createVault } from './vault.js';
 const $ = (s) => document.querySelector(s);
 const paths = {
@@ -9,7 +9,6 @@ const paths = {
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   moon: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',
   search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
-  refresh: 'M21 10a9 9 0 1 0-1 7M21 4v6h-6',
   star: 'm12 2 3.1 6.5 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2',
   chevron: 'm6 9 6 6 6-6',
@@ -60,6 +59,8 @@ const prefs = Object.assign(
   { view: 'all', vendor: '', group: '', billing: '', sort: 'default', theme: 'auto' },
   read('prefs', {}),
 );
+const ratios = new Map();
+const groupLabel = (g) => (ratios.has(g) ? `${g} · ${ratios.get(g)}×` : g);
 const list = (k) => {
   const arr = read(k, []);
   return Array.isArray(arr) ? arr : [];
@@ -68,6 +69,8 @@ let favorites = new Set(list('stars')),
   recent = list('recent');
 const vault = createVault({
   groups: () => catalog.groups,
+  groupLabel,
+  picker,
   toast,
   icon,
   changed: render,
@@ -82,22 +85,28 @@ $('nav').innerHTML = Object.entries(nav)
   .map(([k, [i, t]]) => `<a href="#${k}">${icon(i)}${t}</a>`)
   .join('');
 const dark = matchMedia('(prefers-color-scheme: dark)');
-function theme() {
-  const night = prefs.theme === 'dark' || (prefs.theme === 'auto' && dark.matches);
-  document.documentElement.dataset.theme = night ? 'dark' : 'light';
-  $('#tools').innerHTML =
-    `<button title="切换为${night ? '浅' : '深'}色模式">${icon(night ? 'sun' : 'moon')}</button>`;
-}
-$('#tools').onclick = () => {
-  prefs.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+const themes = [
+  ['auto', '跟随浏览器'],
+  ['light', '浅色模式'],
+  ['dark', '深色模式'],
+];
+function changeTheme(value) {
+  prefs.theme = value;
   save('prefs', prefs);
   theme();
   if (page === 'settings') settings();
-};
+}
+function theme() {
+  const night = prefs.theme === 'dark' || (prefs.theme === 'auto' && dark.matches);
+  document.documentElement.dataset.theme = night ? 'dark' : 'light';
+  const control = picker('外观', themes, prefs.theme);
+  control.insertAdjacentHTML('afterbegin', icon(night ? 'moon' : 'sun'));
+  control.onchange = () => changeTheme(control.value);
+  $('#tools').replaceChildren(control);
+}
 dark.onchange = theme;
 theme();
 $('.search').insertAdjacentHTML('afterbegin', icon('search'));
-$('#refresh').insertAdjacentHTML('afterbegin', icon('refresh'));
 // Isometric illustration, all content local.
 $('.heroArt').innerHTML = `<svg viewBox="0 0 440 180" fill="none"><defs>
 <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a69aff"/></linearGradient><linearGradient id="side"><stop stop-color="#b1abff"/><stop offset=".52" stop-color="#7764f7"/><stop offset="1" stop-color="#5042e1"/></linearGradient>
@@ -114,15 +123,79 @@ const tabs = {
   recent: ['clock', '最近使用'],
   owned: ['key', '有密钥'],
 };
-const opts = (arr, val) =>
-  arr.map(([k, t]) => `<option value="${esc(k)}" ${val === k ? 'selected' : ''}>${esc(t)}</option>`).join('');
+function picker(title, choices, selected, group = false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pick';
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.innerHTML = `<span></span><small></small>${icon('chevron')}`;
+  function display(value) {
+    const label = choices.find(([v]) => v === value)?.[1] || choices[0][1];
+    button.value = value;
+    button.title = `${title}：${label}`;
+    button.setAttribute('aria-label', button.title);
+    button.querySelector('span').textContent = group && value ? value : label;
+    button.querySelector('small').textContent = group && ratios.has(value) ? `${ratios.get(value)}×` : '';
+  }
+  display(selected);
+  button.onclick = () => {
+    const d = document.createElement('dialog');
+    d.className = 'pick-menu';
+    d.setAttribute('aria-label', title);
+    d.innerHTML = `<div><strong>${esc(title)}</strong><button type="button" aria-label="关闭">${icon('x')}</button></div>
+      ${choices.length > 9 ? '<input type="search" placeholder="搜索选项…" aria-label="搜索选项" autocomplete="off">' : ''}
+      <section></section><p hidden>未找到匹配项</p>`;
+    const panel = d.querySelector('section');
+    const search = d.querySelector('input');
+    for (const [value, label] of choices) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.setAttribute('aria-pressed', String(value === button.value));
+      row.innerHTML = `<span>${esc(group && value ? value : label)}</span>${group && ratios.has(value) ? `<small>${ratios.get(value)}×</small>` : ''}${icon('check')}`;
+      row.onclick = () => {
+        d.close();
+        if (!button.isConnected) return;
+        display(value);
+        button.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      panel.append(row);
+    }
+    if (search)
+      search.oninput = () => {
+        const text = search.value.trim().toLowerCase();
+        for (const row of panel.children) row.hidden = !row.textContent.toLowerCase().includes(text);
+        d.querySelector('p').hidden = !!panel.querySelector('button:not([hidden])');
+      };
+    d.querySelector('button').onclick = () => d.close();
+    d.onclick = (e) => {
+      if (e.target !== d) return;
+      const box = d.getBoundingClientRect();
+      if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+        d.close();
+    };
+    d.onkeydown = (e) => {
+      if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      e.preventDefault();
+      const rows = [...panel.querySelectorAll('button:not([hidden])')];
+      const i = rows.indexOf(document.activeElement);
+      rows[i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus();
+    };
+    d.onclose = () => d.remove();
+    document.body.append(d);
+    d.showModal();
+    const current = panel.querySelector('[aria-pressed=true]');
+    if (!search) current?.focus();
+    current?.scrollIntoView({ block: 'nearest' });
+  };
+  return button;
+}
 function filters() {
   const items = {
     vendor: [
       ['', '全部厂商'],
       ...[...new Set(catalog.models.map((m) => m.vendor))].sort().map((v) => [v, v]),
     ],
-    group: [['', '全部分组'], ...catalog.groups.map((g) => [g, g])],
+    group: [['', '全部分组'], ...catalog.groups.map((g) => [g, groupLabel(g)])],
     billing: [
       ['', '计费方式'],
       ['token', '按量'],
@@ -139,12 +212,14 @@ function filters() {
       ['name', '名称 A-Z'],
     ],
   };
-  $('.selects').innerHTML = Object.entries(items)
-    .map(([k, a]) => {
+  $('.selects').replaceChildren(
+    ...Object.entries(items).map(([k, a]) => {
       if (catalog.updatedAt && !a.some(([v]) => v === prefs[k])) prefs[k] = a[0][0];
-      return `<label>${k === 'sort' ? icon('sort') : ''}<select id="${k}" aria-label="${a[0][1]}">${opts(a, prefs[k])}</select>${icon('chevron')}</label>`;
-    })
-    .join('');
+      const control = picker(a[0][1], a, prefs[k], k === 'group');
+      control.id = k;
+      return control;
+    }),
+  );
 }
 $('.selects').onchange = (e) => {
   prefs[e.target.id] = e.target.value;
@@ -299,17 +374,10 @@ $('#results').onclick = (e) => {
   $(`article[data-id="${id}"] .${b.classList[0]}`)?.focus({ preventScroll: true });
 };
 function settings() {
-  $('#settings').innerHTML =
-    `<h1>设置</h1><div class="box"><h3>外观</h3><select aria-label="外观" id="theme">${opts(
-      [
-        ['auto', '跟随系统'],
-        ['light', '浅色'],
-        ['dark', '深色'],
-      ],
-      prefs.theme,
-    )}</select>
+  $('#settings').innerHTML = `<h1>设置</h1><div class="box"><h3>外观</h3><div id="theme"></div>
     <h3>目录与计价</h3>
-    <p>每天北京时间 04:17 计划同步。手动刷新会先尝试直连 ZhongY API，失败时读取站点目录。按量价格为人民币 / 百万 tokens，按次、按秒单独计价。— 表示无报价。</p>
+    <p>GitHub Actions 每天北京时间约 04:17 检查 ZhongY API 公开接口，并在下方显示最近一次成功检查时间。目录变更时间仅在内容变化时更新。按量价格为人民币 / 百万 tokens，按次、按秒单独计价。— 表示无报价。</p>
+    <p id="checked"></p>
     <h3>隐私与备份</h3>
     <p>密钥仅以明文保存在本浏览器，不会上传或跨设备同步。同一域名下的其他同源页面也能读取密钥。清除站点数据会丢失密钥，请定期导出并妥善保管明文备份。</p>
     <button id="clear">清空最近使用记录</button>
@@ -319,12 +387,12 @@ function settings() {
     <p>我为自己查询模型、比较分组价格和整理 API 配置开发了这个工具。本站仅供本人日常使用，不提供 API 中转、密钥分发或充值服务。</p>
     <p><strong>数据来源：</strong><a href="https://ai.zhongygod.com/" target="_blank" rel="noopener noreferrer"><u>ZhongY API</u></a> 的公开接口（/api/pricing 和 /api/status）。RelayVault 是独立的个人项目，非 ZhongY API 官方产品，与其无隶属或合作关系。</p>
     <p>目录可能有延迟，动态价格和费用估算仅供参考。模型可用性、计费规则和实际扣费以上游平台为准。</p>
+    <p>GitHub 仓库：<a href="https://github.com/sakarie9/relay-vault" rel="noopener noreferrer" target="_blank"><u>sakarie9/relay-vault</u></a></p>
     <p>© 2026 sakarie9 · <a href="./LICENSE.txt" rel="noopener noreferrer" target="_blank"><u>MIT 许可证</u></a>（项目代码）</p></div>`;
-  $('#theme').onchange = (e) => {
-    prefs.theme = e.target.value;
-    save('prefs', prefs);
-    theme();
-  };
+  const control = picker('外观', themes, prefs.theme);
+  control.onchange = () => changeTheme(control.value);
+  $('#theme').replaceChildren(control);
+  showCheck();
   $('#clear').onclick = () => {
     recent = [];
     save('recent', []);
@@ -382,50 +450,109 @@ function compare(c) {
   save('snapshot', { at: c.updatedAt, prices: snapshot });
   save('changes', [...changes]);
 }
-async function load(manual = false) {
+const stamp = (value) =>
+  new Date(value).toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+function showCheck() {
+  if ($('#checked'))
+    $('#checked').textContent = catalog.checkedAt
+      ? `上次成功检查上游：${stamp(catalog.checkedAt)}`
+      : '当前快照未记录上游检查时间';
+}
+function showStatus(cached) {
+  const status = $('#status');
+  status.dataset.cached = String(cached);
+  status.textContent = catalog.updatedAt
+    ? `${cached ? '离线缓存' : '每日自动同步'} · 目录变更 ${stamp(catalog.updatedAt)}`
+    : '目录暂不可用';
+  showCheck();
+}
+async function load() {
   if (busy) return;
   busy = true;
-  $('#refresh').disabled = true;
   try {
-    let c,
-      source = '站点目录';
-    if (manual)
-      try {
-        c = validate(await fetchCatalog('https://ai.zhongygod.com'));
-        source = '实时目录';
-      } catch {
-        toast('直连失败，正在读取站点目录');
-      }
-    if (!c) {
-      const r = await fetch('./data/catalog.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-      if (!r.ok) throw Error();
-      c = validate(await r.json());
-      if (r.headers.get('X-Catalog-Source') === 'cache') source = '离线缓存';
-    }
+    const r = await fetch('./data/catalog.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw Error();
+    const c = validate(await r.json());
+    const cached = r.headers.get('X-Catalog-Source') === 'cache';
     if (catalog.updatedAt && Date.parse(c.updatedAt) < Date.parse(catalog.updatedAt)) {
-      toast('保留当前较新的目录');
+      showStatus(true);
+      return;
+    }
+    if (catalog.updatedAt === c.updatedAt) {
+      if (c.checkedAt && (!catalog.checkedAt || c.checkedAt > catalog.checkedAt))
+        catalog.checkedAt = c.checkedAt;
+      showStatus(cached);
+      return;
+    }
+    if ($('dialog[open]')) {
+      $('dialog[open]').addEventListener('close', () => load(), { once: true });
       return;
     }
     catalog = c;
+    ratios.clear();
+    for (const model of c.models) for (const row of model.rows) ratios.set(row.group, row.ratio);
     compare(c);
     expanded.clear();
     $('#stats').innerHTML =
       `<b>${c.models.length}</b> 个模型 <span>·</span> <b>${c.groups.length}</b> 个分组 <span>·</span> 人民币 / 百万 tokens`;
-    $('#status').textContent =
-      `${source} · ${new Date(c.updatedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })} 更新`;
+    showStatus(cached);
     render();
   } catch {
     if (!catalog.updatedAt) $('#stats').textContent = '暂时无法加载目录，请联网后重试';
-    toast('刷新失败，未更改本地数据');
+    showStatus(true);
   } finally {
     busy = false;
-    $('#refresh').disabled = false;
   }
 }
-$('#refresh').onclick = () => load(true);
 render();
 load();
-if ('serviceWorker' in navigator)
-  navigator.serviceWorker
-    .register('./sw.js', { type: 'module', updateViaCache: 'none' })
-    .catch(() => toast('离线缓存不可用'));
+let lastCheck = Date.now(),
+  registration;
+function checkSite(force = false) {
+  if (document.hidden || (!force && Date.now() - lastCheck < 60_000)) return;
+  lastCheck = Date.now();
+  load();
+  registration?.update().catch(() => {});
+}
+addEventListener('pageshow', () => checkSite());
+document.addEventListener('visibilitychange', () => checkSite());
+addEventListener('online', () => checkSite(true));
+addEventListener('offline', () => showStatus(true));
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker;
+  let controlled = !!sw.controller;
+  function reloadWhenSafe() {
+    const panel = $('dialog[open]');
+    if (panel) return panel.addEventListener('close', reloadWhenSafe, { once: true });
+    if (document.hidden) return document.addEventListener('visibilitychange', reloadWhenSafe, { once: true });
+    try {
+      if ($('#query').value) sessionStorage.setItem('rv.restoreQuery', $('#query').value);
+    } catch {
+      /* optional */
+    }
+    location.reload();
+  }
+  sw.addEventListener('controllerchange', () => {
+    if (controlled && sw.controller) reloadWhenSafe();
+    controlled = !!sw.controller;
+  });
+  sw.register('./sw.js', { type: 'module', updateViaCache: 'none' })
+    .then((reg) => {
+      registration = reg;
+    })
+    .catch(() => {
+      if (!controlled) toast('暂时无法启用离线缓存');
+    });
+  try {
+    const query = sessionStorage.getItem('rv.restoreQuery');
+    if (query) $('#query').value = query;
+    sessionStorage.removeItem('rv.restoreQuery');
+  } catch {
+    /* Browser storage may be disabled. */
+  }
+}
