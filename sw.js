@@ -26,7 +26,7 @@ const shell = new Set(
 
 async function download(url, cache) {
   const response = await fetch(url, {
-    cache: 'no-store',
+    cache: url === catalog ? 'no-cache' : 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(10000),
   });
@@ -45,7 +45,10 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(current);
       await cache.addAll(
-        [...shell].map((url) => new Request(url, { cache: 'reload', signal: AbortSignal.timeout(45000) })),
+        [...shell].map((url) => {
+          const asset = /^[a-f0-9]{20}$/.test(SHELL_VERSION) ? `${url}?v=${SHELL_VERSION}` : url;
+          return new Request(asset, { cache: 'reload', signal: AbortSignal.timeout(45000) });
+        }),
       );
       // Allow the shell to install even during a catalog outage.
       try {
@@ -82,7 +85,7 @@ async function serve(url) {
   const cache = await caches.open(current);
   // Only versioned deployments have an immutable shell. Local previews stay network-first.
   if (url !== catalog && /^[a-f0-9]{20}$/.test(SHELL_VERSION)) {
-    const asset = await cache.match(url);
+    const asset = await cache.match(url, { ignoreSearch: true });
     if (asset) return asset;
   }
   try {

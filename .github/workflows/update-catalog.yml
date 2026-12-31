@@ -23,6 +23,8 @@ jobs:
       publish: ${{ steps.prepare.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -48,6 +50,10 @@ jobs:
           if [ -f data/checked.json ]; then
             node -e "const fs=require('fs'),file='_site/data/catalog.json';const data=JSON.parse(fs.readFileSync(file));data.checkedAt=require('./data/checked.json').checkedAt;fs.writeFileSync(file,JSON.stringify(data))"
           fi
+          # Use the last application commit, not a daily catalog or documentation commit.
+          git log -1 --format='%H %cI' -- index.html '*.js' '*.css' manifest.webmanifest icons scripts/stamp.mjs > "$RUNNER_TEMP/app-revision"
+          read -r revision committed < "$RUNNER_TEMP/app-revision"
+          node scripts/stamp.mjs "$revision" "$committed" "$GITHUB_REPOSITORY"
           # Catalog-only updates must not force an application reload.
           version=$(cd _site && sha256sum *.html *.js *.css *.webmanifest icons/* | sha256sum | cut -c1-20)
           sed -i "s/__SHELL_VERSION__/$version/" _site/sw.js

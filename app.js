@@ -373,6 +373,54 @@ $('#results').onclick = (e) => {
   results();
   $(`article[data-id="${id}"] .${b.classList[0]}`)?.focus({ preventScroll: true });
 };
+const build = '__APP_BUILD__';
+function versionLabel(info) {
+  const date = new Date(info.date).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
+  return `${date} · <a href="https://github.com/${info.repo}/commit/${info.sha}" target="_blank" rel="noopener noreferrer"><u><code>${info.sha.slice(0, 8)}</code></u></a>`;
+}
+async function checkVersion(button) {
+  const result = button ? $('#latest') : document.createElement('span');
+  if (button) button.disabled = true;
+  result.textContent = '正在检查站点版本…';
+  try {
+    const response = await fetch(`./version.json?t=${Date.now()}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw Error();
+    const latest = await response.json();
+    if (
+      latest.repo !== build.repo ||
+      typeof latest.sha !== 'string' ||
+      !/^[a-f0-9]{40}$/.test(latest.sha) ||
+      !Number.isFinite(Date.parse(latest.date))
+    )
+      throw Error();
+    if (latest.sha === build.sha) {
+      result.textContent = '当前版本与站点最新版本一致';
+      return;
+    }
+    if (!button && Date.parse(latest.date) < Date.parse(build.date)) return;
+    result.innerHTML = `站点最新：${versionLabel(latest)}`;
+    if (!navigator.serviceWorker?.controller) {
+      result.append(' · 请重新打开应用');
+      return;
+    }
+    try {
+      await navigator.serviceWorker.register(`./sw.js?v=${latest.sha}`, {
+        type: 'module',
+        updateViaCache: 'none',
+      });
+      result.append(' · 已请求更新，安装成功后自动刷新');
+    } catch {
+      result.append(' · 更新请求失败，请稍后重试');
+    }
+  } catch {
+    result.textContent = '暂时无法获取站点版本，请联网后重试';
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
 function settings() {
   $('#settings').innerHTML = `<h1>设置</h1><div class="box"><h3>外观</h3><div id="theme"></div>
     <h3>目录与计价</h3>
@@ -384,12 +432,16 @@ function settings() {
     <h3>安装到主屏幕</h3>
     <p>使用浏览器菜单中的「安装应用」或 Safari 分享菜单中的「添加到主屏幕」。首次联网加载后可离线查看目录。</p></div>
     <div class="box"><h2>关于 RelayVault</h2>
+    <p id="current-build">当前版本：${build.sha ? versionLabel(build) : '本地预览'}</p>
+    <button id="check-version" ${build.sha ? '' : 'hidden'}>检查应用更新</button>
+    <p id="latest" role="status"></p>
     <p>RelayVault 可用于查询模型、比较分组价格和管理 API 配置。本站仅供本人日常使用，不提供 API 中转、密钥分发或充值服务。</p>
     <p><strong>数据来源：</strong><a href="https://ai.zhongygod.com/" target="_blank" rel="noopener noreferrer"><u>ZhongY API</u></a> 的公开接口（/api/pricing 和 /api/status）。RelayVault 是独立的个人项目，非 ZhongY API 官方产品，与其无隶属或合作关系。</p>
     <p>目录可能有延迟，动态价格和费用估算仅供参考。模型可用性、计费规则和实际扣费以上游平台为准。</p>
     <p>GitHub 仓库：<a href="https://github.com/sakarie9/relay-vault" rel="noopener noreferrer" target="_blank"><u>sakarie9/relay-vault</u></a></p>
     <p>© 2026 sakarie9 · <a href="./LICENSE.txt" rel="noopener noreferrer" target="_blank"><u>MIT 许可证</u></a>（项目代码）</p></div>`;
   const control = picker('外观', themes, prefs.theme);
+  $('#check-version').onclick = (event) => checkVersion(event.currentTarget);
   control.onchange = () => changeTheme(control.value);
   $('#theme').replaceChildren(control);
   showCheck();
@@ -525,7 +577,7 @@ async function load() {
   if (busy) return;
   busy = true;
   try {
-    const r = await fetch(catalogURL, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    const r = await fetch(catalogURL, { cache: 'no-cache', signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw Error();
     applyCatalog(validate(await r.json()), r.headers.get('X-Catalog-Source') === 'cache');
   } catch {
@@ -544,7 +596,8 @@ function checkSite(force = false) {
   if (document.hidden || (!force && Date.now() - lastCheck < 60_000)) return;
   lastCheck = Date.now();
   load();
-  registration?.update().catch(() => {});
+  if (build.sha) checkVersion();
+  else registration?.update().catch(() => {});
 }
 addEventListener('pageshow', () => checkSite());
 document.addEventListener('visibilitychange', () => checkSite());
@@ -568,9 +621,11 @@ if ('serviceWorker' in navigator) {
     if (controlled && sw.controller) reloadWhenSafe();
     controlled = !!sw.controller;
   });
-  sw.register('./sw.js', { type: 'module', updateViaCache: 'none' })
+  const workerURL = build.sha ? `./sw.js?v=${build.sha}` : './sw.js';
+  sw.register(workerURL, { type: 'module', updateViaCache: 'none' })
     .then((reg) => {
       registration = reg;
+      if (build.sha && controlled) checkVersion();
     })
     .catch(() => {
       if (!controlled) toast('暂时无法启用离线缓存');
