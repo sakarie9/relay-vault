@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T07:54:55.895Z",
+  "updatedAt": "2027-01-01T01:24:04.797Z",
   "groups": ["Claude Code MAX-企业","Claude Code Max-特价","Claude Max-0注入蒸馏","Claude Max-微注入","Claude Max-特价蒸馏","Claude Max-蒸馏","Claude-0注入-无审计","Claude-AWS-99%缓存","Claude-AWSB","Claude-AWSB-Fable","Claude-AWSQ-特价","Claude-Kiro-90缓","Claude-Kiro-99%缓存","Claude-Kiro-低智商","Claude-Kiro-特惠-99%缓存","Claude-Max-0注入","Claude-满分","DeepSeek","DeepSeek-无审查-自部署","GPT-Fast","GPT-Image-1/2/4k","GPT-UltraFast-不降智","GPT-不降智","GPT-全员特惠","GPT-全绿不降智","GPT-官Key","GPT-特惠-不降智","Gemini-Ultra-低缓","Gemini-Ultra-酒馆","Gemini-Ultra-高缓","Grok-Ultra","Kimi/Glm-福利","MiniMax","Nanobanana Pro生图","即梦集合-反官链","即梦集合-稳定","国模","国模-按次","视频模型集合","视频模型集合-官转","视频模型集合-按次","视频模型集合-按秒"],
   "models": [
     {"name":"My-HappyWan-720p-15秒","vendor":"阿里巴巴","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":2.4,"output":null,"read":null,"write":null}],"reference":""},
@@ -222,7 +222,7 @@
     {"name":"官网GW-JM-seedance-2.6-flash-480p-满参按次","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-官转","ratio":1.2,"input":2.4,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"官网GW-JM-seedance-2.6-flash-720p","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":true,"rows":[{"group":"视频模型集合-官转","ratio":1.2,"input":0.156,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"官网GW-JM-seedance-2.6-flash-720p-满参","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":true,"rows":[{"group":"视频模型集合-官转","ratio":1.2,"input":0.192,"output":null,"read":null,"write":null}],"reference":""},
-    {"name":"官网GW-JM-seedance-2.6-flash-720p-满参按次","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-官转","ratio":1.2,"input":3.36,"output":null,"read":null,"write":null}],"reference":""},
+    {"name":"官网GW-JM-seedance-2.6-flash-720p-满参按次","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-官转","ratio":1.2,"input":3.6,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"官网GW-JM-seedance-mini-2.0-480p-满参","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":true,"rows":[{"group":"视频模型集合-官转","ratio":1.2,"input":0.096,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"官网GW-JM-seedance-mini-2.0-720p-满参","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":true,"rows":[{"group":"视频模型集合-官转","ratio":1.2,"input":0.108,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"官网GW-低价-seedance-2.0","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":true,"rows":[{"group":"即梦集合-反官链","ratio":1.2,"input":0.18,"output":null,"read":null,"write":null},{"group":"即梦集合-稳定","ratio":1.2,"input":0.18,"output":null,"read":null,"write":null}],"reference":""},
