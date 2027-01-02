@@ -1,13 +1,12 @@
 {
-  "updatedAt": "2027-01-01T01:24:04.797Z",
+  "updatedAt": "2027-01-02T01:12:37.016Z",
   "groups": ["Claude Code MAX-企业","Claude Code Max-特价","Claude Max-0注入蒸馏","Claude Max-微注入","Claude Max-特价蒸馏","Claude Max-蒸馏","Claude-0注入-无审计","Claude-AWS-99%缓存","Claude-AWSB","Claude-AWSB-Fable","Claude-AWSQ-特价","Claude-Kiro-90缓","Claude-Kiro-99%缓存","Claude-Kiro-低智商","Claude-Kiro-特惠-99%缓存","Claude-Max-0注入","Claude-满分","DeepSeek","DeepSeek-无审查-自部署","GPT-Fast","GPT-Image-1/2/4k","GPT-UltraFast-不降智","GPT-不降智","GPT-全员特惠","GPT-全绿不降智","GPT-官Key","GPT-特惠-不降智","Gemini-Ultra-低缓","Gemini-Ultra-酒馆","Gemini-Ultra-高缓","Grok-Ultra","Kimi/Glm-福利","MiniMax","Nanobanana Pro生图","即梦集合-反官链","即梦集合-稳定","国模","国模-按次","视频模型集合","视频模型集合-官转","视频模型集合-按次","视频模型集合-按秒"],
   "models": [
     {"name":"My-HappyWan-720p-15秒","vendor":"阿里巴巴","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":2.4,"output":null,"read":null,"write":null}],"reference":""},
-    {"name":"My-HappyWan-720p-满参","vendor":"阿里巴巴","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":2.4,"output":null,"read":null,"write":null}],"reference":""},
+    {"name":"My-HappyWan-720p-满参","vendor":"阿里巴巴","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":3,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"My-Kling-4.5-480p","vendor":"快手","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":5.4,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"My-Magi-2-1080p","vendor":"其他","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":4.2,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"My-Magi-2.5-1080p","vendor":"其他","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":3,"output":null,"read":null,"write":null}],"reference":""},
-    {"name":"My-Seedance-2.6-1080p-满参","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":3,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"My-Wan-3.0-480p-残秒","vendor":"阿里巴巴","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":1.2,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"My-口型同步-数字人","vendor":"其他","dynamic":false,"perCall":true,"perSecond":false,"rows":[{"group":"视频模型集合-按次","ratio":1.2,"input":0.96,"output":null,"read":null,"write":null}],"reference":""},
     {"name":"TTseadanco2.5-480","vendor":"字节跳动","dynamic":false,"perCall":true,"perSecond":true,"rows":[{"group":"视频模型集合","ratio":1.2,"input":0.315,"output":null,"read":null,"write":null}],"reference":""},
